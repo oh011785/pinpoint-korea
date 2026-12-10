@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>핀-포인트 코리아!</title>
+
+  <!-- Google Fonts (해바라기체 Sunflower) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Sunflower:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Leaflet 지도 라이브러리 -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- QR 코드 생성 라이브러리 -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+  <style>
+    @font-face {
+      font-family: "DungGeunMo";
+      src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff") format("woff");
+      font-weight: normal;
+      font-style: normal;
+    }
+
+    :root {
+      --sky-bg: #e6f4fa;
+      --beige-panel: #f7f1e3;
+      --beige-card: #fffdf7;
+      --sand-border: #d8ccb4;
+      --forest-green: #2e7d5b;
+      --forest-dark: #1f5c42;
+      --leaf-light: #e3f3ea;
+      --sky-accent: #1d8ec4;
+      --sky-dark: #0e658f;
+      --ink: #232b26;
+      --ink-soft: #5c6b62;
+      --sun-gold: #f59e0b;
+      --sun-bg: #fef3c7;
+      --coral-red: #e05347;
+      --coral-bg: #fde8e6;
+
+      --normal-blue: #1565c0;
+      --hard-red: #d32f2f;
+
+      --font-pixel: "DungGeunMo", monospace;
+      --font-body: "Sunflower", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-body);
+      font-weight: 500;
+    }
+
+    b, strong {
+      font-weight: 700;
+    }
+
+    .text-normal-mode {
+      color: var(--normal-blue) !important;
+      font-weight: 700;
+    }
+
+    .text-hard-mode {
+      color: var(--hard-red) !important;
+      font-weight: 700;
+    }
+
+    body {
+      background-color: var(--sky-bg);
+      color: var(--ink);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 상단 게임 HUD */
+    header {
+      background: linear-gradient(90deg, #dff1f8 0%, #f5efe0 55%, #e2f2e9 100%);
+      border-bottom: 3px solid var(--sand-border);
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      z-index: 1000;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-tag {
+      font-family: var(--font-pixel);
+      background: var(--forest-green);
+      color: #ffffff;
+      font-size: 13px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      box-shadow: 0 2px 0 var(--forest-dark);
+      letter-spacing: 0.4px;
+    }
+
+    .brand h1 {
+      font-family: var(--font-pixel);
+      font-size: 23px;
+      color: var(--forest-dark);
+      letter-spacing: 0.5px;
+    }
+
+    .mode-badge {
+      font-family: var(--font-pixel);
+      font-size: 13px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #e3f2fd;
+      color: var(--normal-blue);
+      border: 1.5px solid var(--normal-blue);
+    }
+
+    .mode-badge.hard {
+      background: #ffebee;
+      color: var(--hard-red);
+      border-color: var(--hard-red);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      font-family: var(--font-body);
+      font-weight: 700;
+      background: var(--beige-card);
+      border: 2px solid var(--sand-border);
+      border-bottom-width: 4px;
+      padding: 5px 12px;
+      border-radius: 14px;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .hud-pill .val {
+      font-family: var(--font-pixel);
+      color: var(--sky-accent);
+      margin-left: 4px;
+      font-size: 16px;
+    }
+
+    .hud-pill.score .val {
+      color: #d97706;
+    }
+
+    .hud-rank-btn {
+      font-family: var(--font-pixel);
+      background: var(--sun-bg);
+      color: #b45309;
+      border: 2px solid var(--sun-gold);
+      border-bottom-width: 4px;
+      padding: 5px 13px;
+      border-radius: 14px;
+      font-size: 14.5px;
+      cursor: pointer;
+    }
+
+    .hud-rank-btn:hover {
+      background: #fde68a;
+    }
+
+    /* 메인 게임 화면 */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      height: calc(100vh - 60px);
+      overflow: hidden;
+    }
+
+    /* 좌측 지도 영역 */
+    .map-zone {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #bfe3f2;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      background: #bfe3f2;
+    }
+
+    .floating-tip {
+      font-family: var(--font-pixel);
+      position: absolute;
+      top: 14px;
+      left: 54px;
+      z-index: 800;
+      background: rgba(255, 253, 247, 0.96);
+      border: 2px solid var(--forest-green);
+      border-bottom-width: 4px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      color: var(--ink);
+      pointer-events: none;
+      box-shadow: 0 4px 10px rgba(31, 92, 66, 0.14);
+    }
+
+    .reset-map-btn {
+      font-family: var(--font-pixel);
+      position: absolute;
+      bottom: 24px;
+      left: 14px;
+      z-index: 800;
+      background: var(--beige-card);
+      color: var(--forest-dark);
+      border: 2px solid var(--forest-green);
+      border-bottom-width: 4px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .reset-map-btn:hover {
+      background: var(--leaf-light);
+    }
+
+    /* 우측 퀘스트 패널 */
+    .quest-panel {
+      background: var(--beige-panel);
+      border-left: 3px solid var(--sand-border);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+    }
+
+    .stage-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--leaf-light);
+      border: 2px solid #9fd4b9;
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+
+    .stage-name {
+      font-family: var(--font-pixel);
+      font-size: 16.5px;
+      color: var(--forest-dark);
+    }
+
+    .reward-chip {
+      font-family: var(--font-pixel);
+      background: var(--sun-bg);
+      color: #b45309;
+      border: 2px solid #f59e0b;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      white-space: nowrap;
+    }
+
+    /* 핵심 데이터 지표 3종 */
+    .data-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .data-chip {
+      background: var(--beige-card);
+      border: 2px solid #b5dced;
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .data-chip .d-label {
+      font-family: var(--font-pixel);
+      font-size: 11.5px;
+      color: var(--sky-accent);
+      display: block;
+    }
+
+    .data-chip .d-val {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+      margin-top: 3px;
+      display: block;
+    }
+
+    .clue-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .clue-box {
+      background: var(--beige-card);
+      border: 2px solid var(--sand-border);
+      border-bottom-width: 4px;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .clue-box.locked {
+      background: #efe7d6;
+      border-style: dashed;
+      border-bottom-width: 2px;
+    }
+
+    .clue-head {
+      font-family: var(--font-body);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--sky-accent);
+      margin-bottom: 5px;
+    }
+
+    .clue-head .pts {
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .clue-body {
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: 15.5px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .clue-box.locked .clue-body {
+      color: var(--ink-soft);
+      font-size: 14.5px;
+    }
+
+    .btn-hint {
+      font-family: var(--font-pixel);
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #dff2fa;
+      color: #0b6996;
+      border: 2px solid var(--sky-accent);
+      border-bottom-width: 4px;
+      border-radius: 11px;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .btn-hint:hover:not(:disabled) {
+      background: #c7e9f7;
+    }
+
+    .btn-hint:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 액션 영역 */
+    .action-card {
+      background: var(--beige-card);
+      border: 2px solid var(--sand-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .pin-info {
+      font-family: var(--font-body);
+      font-size: 14.5px;
+      color: var(--ink-soft);
+    }
+
+    .pin-info b {
+      font-family: var(--font-pixel);
+      color: var(--forest-dark);
+      font-weight: normal;
+    }
+
+    .btn-go {
+      font-family: var(--font-pixel);
+      width: 100%;
+      padding: 13px 16px;
+      background: var(--forest-green);
+      color: #ffffff;
+      border: 2px solid var(--forest-dark);
+      border-bottom-width: 5px;
+      border-radius: 14px;
+      font-size: 17px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .btn-go:hover:not(:disabled) {
+      background: #25694c;
+    }
+
+    .btn-go:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    .btn-go:disabled {
+      background: #cbd5cf;
+      border-color: #9aa8a0;
+      color: #637068;
+      cursor: not-allowed;
+    }
+
+    .btn-sub {
+      font-family: var(--font-pixel);
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--beige-card);
+      color: var(--forest-dark);
+      border: 2px solid var(--forest-green);
+      border-bottom-width: 4px;
+      border-radius: 14px;
+      font-size: 15.5px;
+      cursor: pointer;
+    }
+
+    .btn-sub:hover {
+      background: var(--leaf-light);
+    }
+
+    .btn-sky {
+      font-family: var(--font-pixel);
+      width: 100%;
+      padding: 12px 14px;
+      background: #dff2fa;
+      color: var(--sky-dark);
+      border: 2px solid var(--sky-accent);
+      border-bottom-width: 4px;
+      border-radius: 14px;
+      font-size: 15.5px;
+      cursor: pointer;
+    }
+
+    .btn-sky:hover {
+      background: #c7e9f7;
+    }
+
+    .btn-next-stage {
+      font-family: var(--font-pixel);
+      width: 100%;
+      padding: 12px;
+      background: var(--sky-accent);
+      color: #ffffff;
+      border: 2px solid var(--sky-dark);
+      border-bottom-width: 5px;
+      border-radius: 13px;
+      font-size: 16.5px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .btn-next-stage:hover {
+      background: #1579a8;
+    }
+
+    /* 판정 결과 카드 */
+    .result-card {
+      display: none;
+      background: var(--beige-card);
+      border: 2px solid var(--sand-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .result-card.show {
+      display: flex;
+    }
+
+    .badge-pill {
+      font-family: var(--font-pixel);
+      display: inline-block;
+      width: fit-content;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .badge-pill.good {
+      background: var(--leaf-light);
+      color: var(--forest-dark);
+      border: 1.5px solid var(--forest-green);
+    }
+
+    .badge-pill.mid {
+      background: var(--sun-bg);
+      color: #b45309;
+      border: 1.5px solid var(--sun-gold);
+    }
+
+    .badge-pill.far {
+      background: var(--coral-bg);
+      color: #b91c1c;
+      border: 1.5px solid var(--coral-red);
+    }
+
+    .result-headline {
+      font-family: var(--font-body);
+      font-size: 15.5px;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .result-note {
+      font-family: var(--font-body);
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      border-top: 1.5px dashed var(--sand-border);
+      padding-top: 7px;
+    }
+
+    /* 전체 화면 오버레이 */
+    .screen-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, rgba(214, 240, 250, 0.94) 0%, rgba(247, 241, 227, 0.95) 55%, rgba(220, 242, 230, 0.95) 100%);
+      backdrop-filter: blur(5px);
+      z-index: 2500;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .screen-overlay.hidden {
+      display: none;
+    }
+
+    /* 1. 타이틀 메인 화면 */
+    .title-hero {
+      text-align: center;
+      max-width: 560px;
+      width: 100%;
+      background: var(--beige-card);
+      border: 3px solid var(--forest-green);
+      border-bottom-width: 8px;
+      border-radius: 28px;
+      padding: 26px 24px;
+      box-shadow: 0 18px 40px rgba(31, 92, 66, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      max-height: 95vh;
+      overflow-y: auto;
+    }
+
+    /* 강의실 접속 QR 배너 */
+    .qr-join-card {
+      width: 100%;
+      background: #f0f9fd;
+      border: 2px solid #9ccce0;
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      border: 2px solid var(--sand-border);
+      border-radius: 12px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .qr-meta {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .qr-meta .qr-title {
+      font-family: var(--font-pixel);
+      font-size: 14px;
+      color: var(--sky-dark);
+    }
+
+    .qr-meta .qr-desc {
+      font-size: 13px;
+      color: var(--ink-soft);
+      line-height: 1.35;
+    }
+
+    .qr-url-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .qr-url-input {
+      flex: 1;
+      min-width: 0;
+      font-size: 12.5px;
+      padding: 5px 8px;
+      border: 1.5px solid #9ccce0;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .qr-apply-btn {
+      font-family: var(--font-pixel);
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1.5px solid var(--sky-accent);
+      background: #dff2fa;
+      color: var(--sky-dark);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .hero-emblem {
+      font-family: var(--font-pixel);
+      background: var(--leaf-light);
+      color: var(--forest-dark);
+      border: 2px solid var(--forest-green);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.8px;
+    }
+
+    .hero-main-title {
+      font-family: var(--font-pixel);
+      font-size: 40px;
+      line-height: 1.15;
+      color: var(--forest-dark);
+      text-shadow: 0 4px 0 #bfe3cf;
+      letter-spacing: 1px;
+    }
+
+    .hero-sub {
+      font-family: var(--font-body);
+      font-size: 15.5px;
+      color: var(--ink-soft);
+      line-height: 1.5;
+    }
+
+    .setup-box {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      text-align: left;
+      background: var(--beige-panel);
+      border: 2px solid var(--sand-border);
+      padding: 12px 14px;
+      border-radius: 16px;
+    }
+
+    .setup-box label {
+      font-family: var(--font-pixel);
+      font-size: 14px;
+      color: var(--forest-dark);
+    }
+
+    .nickname-input {
+      font-family: var(--font-body);
+      font-weight: 700;
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 16px;
+      border: 2px solid var(--forest-green);
+      border-radius: 12px;
+      background: #ffffff;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .nickname-input:focus {
+      box-shadow: 0 0 0 3px rgba(46, 125, 91, 0.2);
+    }
+
+    .nickname-error {
+      font-size: 14px;
+      color: var(--coral-red);
+      display: none;
+    }
+
+    /* 난이도(모드) 선택 카드 */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .mode-option {
+      background: var(--beige-card);
+      border: 2.5px solid var(--sand-border);
+      border-bottom-width: 4px;
+      border-radius: 14px;
+      padding: 11px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .mode-option.normal-opt:hover,
+    .mode-option.normal-opt.selected {
+      background: #e8f3fe;
+      border-color: var(--normal-blue);
+      box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.16);
+    }
+
+    .mode-option.hard-opt:hover,
+    .mode-option.hard-opt.selected {
+      background: #ffecec;
+      border-color: var(--hard-red);
+      box-shadow: 0 0 0 2px rgba(211, 47, 47, 0.16);
+    }
+
+    .mode-opt-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .mode-opt-title {
+      font-family: var(--font-pixel);
+      font-size: 16px;
+    }
+
+    .mode-option.normal-opt .mode-opt-title {
+      color: var(--normal-blue);
+    }
+
+    .mode-option.hard-opt .mode-opt-title {
+      color: var(--hard-red);
+    }
+
+    .mode-mult {
+      font-family: var(--font-pixel);
+      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #ffffff;
+    }
+
+    .mode-option.normal-opt .mode-mult {
+      color: var(--normal-blue);
+      border: 1.5px solid var(--normal-blue);
+    }
+
+    .mode-option.hard-opt .mode-mult {
+      color: var(--hard-red);
+      border: 1.5px solid var(--hard-red);
+    }
+
+    .mode-opt-desc {
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+    }
+
+    .title-btn-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .title-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* 2. 게임 방법 & 순위표 팝업 박스 */
+    .popup-box {
+      background: var(--beige-card);
+      border: 3px solid var(--forest-green);
+      border-bottom-width: 7px;
+      border-radius: 22px;
+      max-width: 620px;
+      width: 100%;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 18px 40px rgba(31, 92, 66, 0.16);
+    }
+
+    .popup-box.howto-box {
+      max-width: 780px;
+      padding: 32px 30px;
+      gap: 20px;
+    }
+
+    .popup-box h2 {
+      font-family: var(--font-pixel);
+      font-size: 27px;
+      color: var(--forest-dark);
+    }
+
+    .howto-lead {
+      font-family: var(--font-body);
+      color: var(--ink-soft);
+      font-size: 17.5px;
+      line-height: 1.55;
+      margin-top: 6px;
+    }
+
+    .mini-rules {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .mini-rule {
+      font-family: var(--font-body);
+      background: var(--sky-bg);
+      border: 2.5px solid #9ccce0;
+      border-bottom-width: 5px;
+      border-radius: 18px;
+      padding: 20px 18px;
+      font-size: 17px;
+      line-height: 1.65;
+      color: var(--ink);
+      min-height: 195px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mini-rule:nth-child(2) {
+      background: var(--beige-panel);
+      border-color: #cbbba0;
+    }
+
+    .mini-rule:nth-child(3) {
+      background: var(--leaf-light);
+      border-color: #8cc6a8;
+    }
+
+    .mini-rule strong.rule-heading {
+      font-family: var(--font-pixel);
+      font-weight: normal;
+      display: block;
+      font-size: 18.5px;
+      line-height: 1.35;
+      color: var(--forest-dark);
+    }
+
+    /* 내 등수 하이라이트 배너 */
+    .my-rank-banner {
+      background: linear-gradient(90deg, #fef3c7 0%, #e3f3ea 100%);
+      border: 2px solid var(--sun-gold);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .my-rank-banner.hidden {
+      display: none;
+    }
+
+    .my-rank-banner .rank-big {
+      font-family: var(--font-pixel);
+      font-size: 19px;
+      color: var(--forest-dark);
+    }
+
+    .my-rank-banner .rank-big span {
+      color: #d97706;
+      font-size: 22px;
+    }
+
+    .rank-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rank-mini-btn {
+      font-family: var(--font-pixel);
+      font-size: 12.5px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--sand-border);
+      background: var(--beige-panel);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .rank-mini-btn:hover {
+      background: #ece3d0;
+    }
+
+    .sync-box {
+      background: #f4f8fb;
+      border: 1.5px dashed #9ccce0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13.5px;
+    }
+
+    .sync-box.open {
+      display: flex;
+    }
+
+    .sync-box input {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1.5px solid #9ccce0;
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    .score-board {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-body);
+      font-size: 15.5px;
+    }
+
+    .score-board th,
+    .score-board td {
+      padding: 9px 8px;
+      border-bottom: 1.5px solid var(--sand-border);
+      text-align: left;
+    }
+
+    .score-board th {
+      font-family: var(--font-pixel);
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    .score-board tr.me-row {
+      background: #fef3c7;
+    }
+
+    .score-board tr.me-row td {
+      font-weight: 700;
+    }
+
+    .me-tag {
+      font-family: var(--font-pixel);
+      font-weight: normal;
+      background: var(--forest-green);
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-left: 6px;
+    }
+
+    .empty-rank-msg {
+      text-align: center;
+      color: var(--ink-soft);
+      padding: 24px 10px;
+      font-size: 15.5px;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        height: auto;
+        overflow: auto;
+      }
+      main {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .map-zone {
+        height: 50vh;
+      }
+      .mini-rules,
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+      .mini-rule {
+        min-height: auto;
+        font-size: 16.5px;
+      }
+      .hero-main-title {
+        font-size: 34px;
+      }
+      .qr-join-card {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1단계: 첫 메인 타이틀 화면 -->
+  <div class="screen-overlay" id="titleScreen">
+    <div class="title-hero">
+      <!-- 강의실 학생 접속용 QR 카드 -->
+      <div class="qr-join-card">
+        <div class="qr-box" id="qrCodeContainer" aria-label="접속 QR 코드"></div>
+        <div class="qr-meta">
+          <div class="qr-title">학생 스마트폰 접속 QR</div>
+          <div class="qr-desc">QR을 스캔해 접속하세요. 발표용 공개 URL이 있다면 아래에 입력해 갱신할 수 있습니다.</div>
+          <div class="qr-url-row">
+            <input type="text" id="qrTargetUrlInput" class="qr-url-input" placeholder="https://..." />
+            <button type="button" class="qr-apply-btn" id="qrApplyBtn">QR 갱신</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-emblem">KOREAN GEOGRAPHY GAME</div>
+      <div class="hero-main-title">핀-포인트<br />코리아!</div>
+      <p class="hero-sub">
+        지형과 날씨 단서를 읽고 한국 지도 위 정답 좌표를 콕 찍어라!<br />
+        매 판 20개 지역 중 <b>무작위 5문제</b>가 출제됩니다.
+      </p>
+
+      <div class="setup-box">
+        <label for="nicknameInput">1. 탐험가 닉네임</label>
+        <input
+          type="text"
+          id="nicknameInput"
+          class="nickname-input"
+          placeholder="닉네임을 입력하세요 (예: 지리왕)"
+          maxlength="12"
+        />
+        <span class="nickname-error" id="nicknameError">닉네임을 1글자 이상 입력해 주세요!</span>
+      </div>
+
+      <div class="setup-box">
+        <label>2. 모드 선택</label>
+        <div class="mode-grid">
+          <button type="button" class="mode-option normal-opt selected" id="modeNormalBtn" data-mode="normal">
+            <div class="mode-opt-head">
+              <span class="mode-opt-title">일반 모드</span>
+              <span class="mode-mult">점수 1.0배</span>
+            </div>
+            <div class="mode-opt-desc">
+              <b>지명·경계선 기본 표시</b> 지도로 추리해요.
+            </div>
+          </button>
+
+          <button type="button" class="mode-option hard-opt" id="modeHardBtn" data-mode="hard">
+            <div class="mode-opt-head">
+              <span class="mode-opt-title">하드 모드</span>
+              <span class="mode-mult">점수 1.5배!</span>
+            </div>
+            <div class="mode-opt-desc">
+              <b>지명 X, 시·군·구 경계선</b>으로 승부!
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="title-btn-stack">
+        <button class="btn-go" id="enterGameBtn">게임 입장하기 ▶</button>
+        <div class="title-btn-row">
+          <button class="btn-sky" id="openHowToBtn">게임 방법</button>
+          <button class="btn-sub" id="openTitleRankBtn">순위표 보기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2단계: 게임 방법 화면 -->
+  <div class="screen-overlay hidden" id="howToScreen">
+    <div class="popup-box howto-box">
+      <div>
+        <span class="brand-tag">HOW TO PLAY</span>
+        <h2 style="margin-top:10px;">게임 방법 안내</h2>
+        <p class="howto-lead">
+          <span class="text-normal-mode">일반 모드</span>는 지명과 경계선이 표시되는 기본 지도로 진행되고,
+          <span class="text-hard-mode">하드 모드</span>는 지명 없이 시·군·구 행정구역 경계선으로 진행됩니다!
+        </p>
+      </div>
+
+      <div class="mini-rules">
+        <div class="mini-rule">
+          <strong class="rule-heading">1. 단서 아껴 쓰기</strong>
+          <p>단서 1만으로 맞추면 <b>100점</b>! 단서 2(70점), 단서 3(40점)을 열수록 기본 점수가 줄어들어요.</p>
+        </div>
+        <div class="mini-rule">
+          <strong class="rule-heading">2. <span class="text-normal-mode">일반 모드</span> vs <span class="text-hard-mode">하드 모드</span></strong>
+          <p>
+            <span class="text-normal-mode">일반 모드</span>는 기본 지명으로 플레이하고,
+            <span class="text-hard-mode">하드 모드</span>는 지명 없이 시·군·구 행정구역 경계선으로 도전해 <b>점수 1.5배</b>를 받아요!
+          </p>
+        </div>
+        <div class="mini-rule">
+          <strong class="rule-heading">3. 거리와 순위 경쟁</strong>
+          <p>정답 지점과의 오차 거리(km)에 따라 점수를 얻고, 참여자 전체 순위에서 내 등수를 확인합니다.</p>
+        </div>
+      </div>
+
+      <button class="btn-go" id="closeHowToBtn">확인했어요! (타이틀로 돌아가기)</button>
+    </div>
+  </div>
+
+  <!-- 3단계: 전체 순위표 & 최종 결과 화면 -->
+  <div class="screen-overlay hidden" id="rankScreen">
+    <div class="popup-box">
+      <div>
+        <span class="brand-tag">LEADERBOARD</span>
+        <h2 id="rankModalTitle" style="margin-top:8px;">참여자 전체 순위표</h2>
+        <p id="rankModalSub" style="color:var(--ink-soft); font-size:16px; margin-top:5px;"></p>
+      </div>
+
+      <div class="rank-toolbar">
+        <span style="font-size:13.5px; color:var(--ink-soft);" id="rankSyncStatus">실시간 동기화 대기</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="rank-mini-btn" id="toggleSyncBtn">기기 간 공유 설정</button>
+          <button type="button" class="rank-mini-btn" id="clearRanksBtn">기록 초기화</button>
+        </div>
+      </div>
+
+      <div class="sync-box" id="syncBox">
+        <div><b>선택: 기기 간 공동 순위 서버(JSONBin 등 PUT/GET 엔드포인트)</b></div>
+        <input type="text" id="syncEndpointInput" placeholder="예: https://api.jsonbin.io/v3/b/YOUR_BIN_ID" />
+        <input type="text" id="syncApiKeyInput" placeholder="X-Master-Key (필요한 경우 입력)" />
+        <button type="button" class="qr-apply-btn" id="saveSyncBtn">동기화 주소 저장 & 불러오기</button>
+      </div>
+
+      <div class="my-rank-banner hidden" id="myRankBanner">
+        <div class="rank-big" id="myRankText">전체 1명 중 <span>1등!</span></div>
+        <div style="font-size:15px; color:var(--ink-soft);" id="myScoreSummary"></div>
+      </div>
+
+      <table class="score-board">
+        <thead>
+          <tr>
+            <th>순위</th>
+            <th>닉네임</th>
+            <th>총점</th>
+            <th>평균 오차</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+
+      <div class="title-btn-row">
+        <button class="btn-sub" id="closeRankBtn">닫기 / 타이틀로</button>
+        <button class="btn-go" id="playAgainBtn">새 문제로 다시 도전!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 상단 HUD -->
+  <header>
+    <div class="brand">
+      <h1>핀-포인트 코리아!</h1>
+      <span class="mode-badge" id="modeBadgeHud">일반 모드</span>
+    </div>
+    <div class="hud-group">
+      <div class="hud-pill">닉네임 <span class="val" id="playerNickHud">-</span></div>
+      <div class="hud-pill">스테이지 <span class="val" id="stageHud">1 / 5</span></div>
+      <div class="hud-pill score">점수 <span class="val" id="scoreHud">0</span></div>
+      <button class="hud-rank-btn" id="hudRankBtn">순위표</button>
+    </div>
+  </header>
+
+  <!-- 메인 게임 화면 -->
+  <main>
+    <div class="map-zone">
+      <div class="floating-tip" id="mapFloatingTip">
+        지도에서 의심되는 위치를 클릭해 핀을 꽂아 보세요!
+      </div>
+      <div id="map"></div>
+      <button class="reset-map-btn" id="resetMapBtn">전체 지도 보기</button>
+    </div>
+
+    <aside class="quest-panel">
+      <div class="stage-banner">
+        <div class="stage-name" id="stageTitle">STAGE 1 · 지형과 기후</div>
+        <div class="reward-chip" id="rewardChip">획득 가능 100점</div>
+      </div>
+
+      <!-- 핵심 데이터 지표 3종 -->
+      <div class="data-strip">
+        <div class="data-chip">
+          <span class="d-label">지형 키워드</span>
+          <span class="d-val" id="metricLandform">-</span>
+        </div>
+        <div class="data-chip">
+          <span class="d-label">기후 특징</span>
+          <span class="d-val" id="metricClimate">-</span>
+        </div>
+        <div class="data-chip">
+          <span class="d-label">공간 기능</span>
+          <span class="d-val" id="metricRole">-</span>
+        </div>
+      </div>
+
+      <div class="clue-stack">
+        <div class="clue-box" id="clueBox1">
+          <div class="clue-head">
+            <span>단서 1 · 자연환경과 입지</span>
+            <span class="pts" id="cluePts1">기본 지급 (100점)</span>
+          </div>
+          <div class="clue-body" id="clueBody1"></div>
+        </div>
+
+        <div class="clue-box locked" id="clueBox2">
+          <div class="clue-head">
+            <span>단서 2 · 인구와 공간 구조</span>
+            <span class="pts" id="cluePts2">열면 최대 70점</span>
+          </div>
+          <div class="clue-body" id="clueBody2">아직 잠겨 있는 단서예요.</div>
+          <button class="btn-hint" id="hintBtn2">단서 2 열기 (최대 70점)</button>
+        </div>
+
+        <div class="clue-box locked" id="clueBox3">
+          <div class="clue-head">
+            <span>단서 3 · 결정적 지역 힌트</span>
+            <span class="pts" id="cluePts3">열면 최대 40점</span>
+          </div>
+          <div class="clue-body" id="clueBody3">단서 2를 먼저 열면 열 수 있어요.</div>
+          <button class="btn-hint" id="hintBtn3" disabled>단서 3 열기 (최대 40점)</button>
+        </div>
+      </div>
+
+      <div class="action-card">
+        <div class="pin-info" id="pinCoordLabel">
+          선택한 핀: <b>지도를 클릭해 주세요</b>
+        </div>
+        <button class="btn-go" id="checkBtn" disabled>이 위치로 결정!</button>
+        <button class="btn-next-stage" id="nextStageBtn">다음 스테이지로 ▶</button>
+      </div>
+
+      <div class="result-card" id="resultCard">
+        <span class="badge-pill" id="resultBadge">판정</span>
+        <div class="result-headline" id="resultHeadline"></div>
+        <div class="result-note" id="resultNote"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const QUESTION_POOL = [
+      {
+        theme: "분지와 무더위",
+        place: "대구광역시",
+        lat: 35.8714,
+        lng: 128.6014,
+        metrics: ["내륙 분지", "소우·고온", "영남 중심"],
+        clues: [
+          "연 강수량이 약 1,000~1,100mm 안팎으로 내륙에서도 비가 적은 편이고, 한여름 폭염이 유독 강하게 나타나는 내륙 대도시예요.",
+          "북쪽 팔공산과 남쪽 비슬산에 둘러싸인 분지 안에 자리 잡아 여름엔 열기가 갇히고 겨울엔 기온 역전이 잦아요.",
+          "금호강과 신천이 흐르는 영남 내륙의 중심지로, 과거 섬유 산업을 거쳐 첨단·의료 산업 도시로 변화하고 있어요."
+        ],
+        note: "산지에 둘러싸인 분지 지형과 적은 강수량이 만나 여름철 고온 현상이 두드러지는 대표 지역입니다."
+      },
+      {
+        theme: "평야와 한옥의 만남",
+        place: "전주시",
+        lat: 35.8242,
+        lng: 127.1480,
+        metrics: ["구릉·평야 점이", "온난·내륙", "전통·혁신 공존"],
+        clues: [
+          "동쪽 구릉·산지와 서쪽의 너른 들판(만경강 일대)이 만나는 지점에 자리 잡은 호남 내륙 도시예요.",
+          "인구 60만 명이 넘는 비수도권 핵심 도시로, 전통 분위기가 살아 있는 구도심과 새 개발 지역이 나란히 있어요.",
+          "조선 시대 전라감영의 자취와 함께 한옥마을 골목 풍경이 유명한 곳이에요."
+        ],
+        note: "평야와 산지가 맞닿는 입지에 전통 경관 보전과 신시가지 확장이 함께 나타나는 도시입니다."
+      },
+      {
+        theme: "석호와 높새바람",
+        place: "속초시",
+        lat: 38.2070,
+        lng: 128.5918,
+        metrics: ["석호·사주", "푄 현상·동해안", "어업·관광"],
+        clues: [
+          "서쪽으로는 높은 산맥이, 동쪽으로는 깊고 푸른 동해 바다가 바로 맞닿아 있는 해안 도시예요.",
+          "봄철 산맥을 넘어 불어오는 바람이 고온 건조해지는 푄(높새바람) 현상이 자주 나타나고, 겨울엔 동해 덕분에 비교적 덜 추워요.",
+          "바다와 모래톱 사이에 생긴 자연 호수(석호)인 청초호와 영랑호가 도시 안에 있어요."
+        ],
+        note: "태백산맥과 동해의 지형 조합이 푄 현상과 석호 경관을 만들어 낸 동해안 대표 도시입니다."
+      },
+      {
+        theme: "섬과 항구, 바다의 길",
+        place: "여수시",
+        lat: 34.7604,
+        lng: 127.6622,
+        metrics: ["리아스식 해안", "온난 해양성", "임해 공업·항만"],
+        clues: [
+          "남해안 중앙에 자리 잡아 반도와 360여 개의 섬들이 얽힌 구불구불한 해안선을 가진 곳이에요.",
+          "난류의 영향으로 연평균 기온이 약 14~15℃에 달하며 겨울에도 온난한 기후가 나타나요.",
+          "잔잔하고 깊은 만(灣)의 지형을 살려 대규모 석유화학 국가산업단지와 해양 관광이 자리 잡았어요."
+        ],
+        note: "복잡한 리아스식 해안과 온난한 남해안 기후, 유리한 항만 조건이 어우러진 남해안 요충지입니다."
+      },
+      {
+        theme: "국토의 한가운데",
+        place: "대전광역시",
+        lat: 36.3504,
+        lng: 127.3845,
+        metrics: ["내륙 분지", "중부 내륙형", "교통·과학 연구"],
+        clues: [
+          "한반도 남부 내륙의 중심부에 가까워 경부선·호남선 철도와 고속도로가 갈라지는 교통의 결절지예요.",
+          "20세기 초 철도 부설을 계기로 빠르게 성장했으며, 충청권 메가시티의 핵심 축을 이루고 있어요.",
+          "서북부 일대에 대규모 연구개발특구가 모여 있어 과학·연구 인력 비중이 매우 높은 도시예요."
+        ],
+        note: "높은 교통 접근성(결절성)을 바탕으로 성장한 중부 내륙의 교통·연구 거점 도시입니다."
+      },
+      {
+        theme: "경포호와 커피 거리",
+        place: "강릉시",
+        lat: 37.7519,
+        lng: 128.8761,
+        metrics: ["사빈·석호", "영동 다설·온화", "휴양·문화"],
+        clues: [
+          "대관령 동쪽 사면 아래 동해안을 따라 길게 뻗은 영동 지역의 중심 도시예요.",
+          "겨울철 북동 기류가 태백산맥에 부딪혀 많은 눈(지형성 강설)이 내리는 날이 있으며, 겨울 평균 기온은 같은 위도 서해안보다 높아요.",
+          "넓은 모래해변(사빈)과 석호인 경포호가 어우러져 있고, 안목해변 일대 카페 거리로도 유명해요."
+        ],
+        note: "태백산맥 동쪽의 지형성 강설 특성과 사빈·석호 해안 지형이 잘 드러나는 영동 대표 도시입니다."
+      },
+      {
+        theme: "고원 지대와 눈꽃",
+        place: "태백시",
+        lat: 37.1641,
+        lng: 128.9856,
+        metrics: ["고위 평탄면", "서늘한 고원기후", "석탄에서 안전·관광"],
+        clues: [
+          "평균 해발고도가 약 650m 이상으로 우리나라에서 가장 높은 지대에 자리 잡은 고원 도시예요.",
+          "한여름에도 열대야가 거의 없을 만큼 서늘해 고랭지 채소 재배와 여름 피서지로 각광받아요.",
+          "과거 우리나라 석탄 산업의 중심지였으며, 낙동강과 한강의 발원지(황지연못·검룡소)를 모두 품고 있어요."
+        ],
+        note: "높은 해발고도로 인해 여름 기온이 낮고, 한반도 주요 하천의 분수계가 만나는 고원 도시입니다."
+      },
+      {
+        theme: "화산섬과 우데기",
+        place: "울릉군 (울릉도)",
+        lat: 37.4844,
+        lng: 130.9057,
+        metrics: ["화산섬·칼데라", "해양성 다설지", "오징어·독도 관문"],
+        clues: [
+          "동해 한가운데 솟아오른 종상 화산섬으로, 섬 중앙에 나리분지라는 칼데라 분지가 자리하고 있어요.",
+          "사방이 바다로 둘러싸여 연교차가 작고, 겨울철 북서 계절풍이 동해를 건너며 수증기를 머금어 우리나라 최다설지 중 하나가 되었어요.",
+          "폭설에 대비해 집 외벽에 억새나 판자로 바람막이(우데기)를 두르는 전통 가옥 구조가 나타나요."
+        ],
+        note: "화산 활동으로 형성된 급경사 지형과 겨울철 폭설(우데기 가옥)이라는 자연환경 적응 문화가 뚜렷합니다."
+      },
+      {
+        theme: "주상절리와 감귤밭",
+        place: "서귀포시",
+        lat: 33.2541,
+        lng: 126.5601,
+        metrics: ["화산 지형·폭포", "우리나라 최남단 온난", "감귤·휴양"],
+        clues: [
+          "한라산 남쪽 기슭과 남해 바다가 만나는 우리나라 최남단 권역의 해안 도시예요.",
+          "연평균 기온이 약 16℃ 안팎으로 겨울에도 매우 따뜻해 노지 감귤과 아열대 작물 재배가 활발해요.",
+          "용암이 식으며 만들어진 주상절리대와 해안 폭포(천지연·정방폭포) 등 화산 경관이 펼쳐져 있어요."
+        ],
+        note: "저위도와 난류의 영향으로 국내에서 가장 온난한 기후를 보이며 화산 해안 지형이 발달한 곳입니다."
+      },
+      {
+        theme: "갯벌 매립과 하늘길·바닷길",
+        place: "인천광역시",
+        lat: 37.4563,
+        lng: 126.7052,
+        metrics: ["리아스·간석지", "서해안형 기후", "국제 관문·경제자유구역"],
+        clues: [
+          "황해로 흘러드는 한강 하구 연안에 위치하며, 조수 간만의 차가 매우 커서 넓은 갯벌(간석지)이 발달했던 곳이에요.",
+          "1883년 개항 이후 근대 항구 도시로 성장했고, 오늘날 국제공항과 항만을 모두 갖춘 대한민국의 관문 역할을 해요.",
+          "송도·영종·청라 일대에 대규모 간척과 경제자유구역 개발이 이루어져 국제 업무·바이오 도시로 성장했어요."
+        ],
+        note: "조차가 큰 황해안의 지형 조건과 수도권의 관문 입지가 결합해 대규모 간척과 국제 물류 기능이 발달했습니다."
+      },
+      {
+        theme: "행정 기능 분산과 계획도시",
+        place: "세종특별자치시",
+        lat: 36.4801,
+        lng: 127.2890,
+        metrics: ["금강 연안 평야", "내륙 온대기후", "행정 중심 복합도시"],
+        clues: [
+          "수도권 과밀 해소와 국토 균형 발전을 목표로 충청권 금강 연안에 새롭게 조성된 계획도시예요.",
+          "정부세종청사를 중심으로 중앙행정기관과 국책연구기관이 이전하면서 인구가 빠르게 증가했어요.",
+          "전국 광역자치단체 중 평균 연령이 가장 젊고 출생률이 높은 편에 속하는 젊은 도시예요."
+        ],
+        note: "국가 균형 발전 정책에 따라 행정 기능이 이전되면서 인구 구조와 도시 공간이 급변한 대표 사례입니다."
+      },
+      {
+        theme: "태화강과 중화학 공업",
+        place: "울산광역시",
+        lat: 35.5384,
+        lng: 129.3114,
+        metrics: ["하구·만입 해안", "동남해안 온난", "자동차·조선·석유화학"],
+        clues: [
+          "한반도 동남부 해안에 자리 잡아 태화강 하구와 울산만·온산만을 끼고 있는 공업 도시예요.",
+          "1960년대 이후 경제개발계획과 함께 자동차, 조선, 석유화학 공업이 집적되며 우리나라 최대 중화학 공업 도시로 성장했어요.",
+          "1인당 지역내총생산(GRDP)이 전국 최상위권이며, 도심을 가로지르는 태화강 국가정원 복원으로도 주목받았어요."
+        ],
+        note: "수심이 깊고 수출입에 유리한 동남해안 입지를 바탕으로 중화학 공업이 집적된 대표 산업 도시입니다."
+      },
+      {
+        theme: "호미곶과 제철 산업",
+        place: "포항시",
+        lat: 36.0190,
+        lng: 129.3435,
+        metrics: ["영일만·해안단구", "동해안 온화", "철강·이차전지"],
+        clues: [
+          "경북 동해안의 영일만을 감싸 안은 도시로, 한반도 육지 동쪽 끝부분인 호미곶이 자리하고 있어요.",
+          "형산강 하구 일대에 원료 수입과 제품 수출에 유리한 항만 조건을 살려 대규모 일관 제철소가 세워졌어요.",
+          "최근에는 철강 산업과 더불어 이차전지 소재 산업과 연구 중심 대학이 결합한 첨단 산업 도시로 확장 중이에요."
+        ],
+        note: "원료 해외 의존도가 높은 제철 공업의 적환지·임해 입지 조건을 잘 보여주는 대표 사례입니다."
+      },
+      {
+        theme: "한려수도와 조선 산업",
+        place: "거제시",
+        lat: 34.8806,
+        lng: 128.6211,
+        metrics: ["국내 2위 규모 섬", "난류성 온난 기후", "대형 조선소·해양관광"],
+        clues: [
+          "제주도 다음으로 우리나라에서 두 번째로 큰 섬으로, 부산과 다리(거가대교) 및 해저터널로 연결되어 있어요.",
+          "난류의 영향을 받아 겨울에도 눈이 드물고 동백나무 같은 난대림이 잘 자라는 온난한 해양성 기후예요.",
+          "수심이 깊고 파도가 잔잔한 만의 조건 덕분에 세계적인 대형 조선소가 입지해 있어요."
+        ],
+        note: "난대성 기후 식생과 리아스식 해안의 항만 조건이 결합해 조선 산업과 관광이 함께 발달한 섬 도시입니다."
+      },
+      {
+        theme: "머드 축제와 서해 해수욕장",
+        place: "보령시",
+        lat: 36.3332,
+        lng: 126.6129,
+        metrics: ["조간대·사빈 해안", "서해안형 기후", "머드·해양 레저"],
+        clues: [
+          "충남 서해안에 위치하며, 조수 간만의 차로 드러나는 고운 갯벌과 완만한 모래 해변이 함께 발달한 곳이에요.",
+          "매년 여름 대천해수욕장 일대에서 천연 갯벌 진흙을 활용한 국제 축제가 열려 수많은 관광객이 찾아요.",
+          "보령해저터널 개통으로 태안반도 안면도와 육로로 직접 연결되면서 서해안 교통 접근성이 크게 높아졌어요."
+        ],
+        note: "조차가 큰 서해안의 갯벌 자원을 지역 축제와 관광 콘텐츠로 전환한 대표 지역입니다."
+      },
+      {
+        theme: "호반의 도시와 소양강",
+        place: "춘천시",
+        lat: 37.8813,
+        lng: 127.7298,
+        metrics: ["침식 분지·인공호", "대륙성 연교차 큼", "행정·문화·수자원"],
+        clues: [
+          "북한강과 소양강이 합류하는 지점에 발달한 전형적인 침식 분지 도시로, 도심 주변이 산지로 둘러싸여 있어요.",
+          "소양강댐과 의암댐 건설로 거대한 인공호가 생기면서 '호반의 도시'로 불리며, 가을철 물안개가 자주 껴요.",
+          "내륙 분지 특성상 여름엔 덥고 겨울엔 매우 추워 연교차가 크게 나타나는 강원 영서 지역의 중심지예요."
+        ],
+        note: "화강암 차별 침식으로 형성된 분지 지형과 다목적 댐 건설로 변화한 수변 공간이 어우러진 도시입니다."
+      },
+      {
+        theme: "금강 하구와 근대 항구",
+        place: "군산시",
+        lat: 35.9677,
+        lng: 126.7368,
+        metrics: ["금강 하구·간척지", "서해안 다설지", "근대 역사·새만금"],
+        clues: [
+          "금강이 황해로 빠져나가는 하구 남안에 자리 잡은 항구 도시로, 드넓은 호남 평야의 쌀을 실어 나르던 역사적 배경을 지녔어요.",
+          "도심 곳곳에 일제강점기 세관·은행·적산가옥 등 근대 건축 유산이 남아 있어 역사·문화 답사지로 인기가 높아요.",
+          "서해안 간척 사업의 상징인 새만금 방조제의 북쪽 기점이 위치해 있으며, 자동차·조선·신재생에너지 단지가 조성되어 있어요."
+        ],
+        note: "하구 항만의 역사적 기능 변화와 대규모 간척 사업에 따른 해안선 변동을 함께 살펴볼 수 있는 지역입니다."
+      },
+      {
+        theme: "영산강 하구와 다도해 관문",
+        place: "목포시",
+        lat: 34.8118,
+        lng: 126.3922,
+        metrics: ["영산강 하구·유달산", "온난·다우 해안", "서남권 항만·수산"],
+        clues: [
+          "한반도 서남단 영산강 하구에 자리 잡은 항구 도시로, 시가지 중심에 기암괴석의 유달산이 솟아 있어요.",
+          "호남선 철도와 서해안고속도로의 종점이자, 신안·진도 등 서남해 다도해 섬들로 향하는 여객선의 출발지예요.",
+          "해상 케이블카와 근대 역사 문화 공간, 수산물 유통·가공 산업이 발달한 서남권 거점 도시예요."
+        ],
+        note: "내륙 수운·철도의 종착점과 다도해 해상 교통의 기점이 만나는 전형적인 결절 항구 도시입니다."
+      },
+      {
+        theme: "낙동강 상류와 유교 문화",
+        place: "안동시",
+        lat: 36.5684,
+        lng: 128.7294,
+        metrics: ["하회마을 곡류하천", "내륙 분지·연교차", "전통 유교·신도청"],
+        clues: [
+          "낙동강 상류가 크게 휘돌아 흐르는(감입곡류) 지형 안쪽에 자리 잡은 하회마을이 유네스코 세계유산으로 등재된 곳이에요.",
+          "조선 시대 서원과 종가 등 전통 유교 문화 경관이 잘 보존되어 있으며, 안동댐과 임하댐이 수자원을 공급해요.",
+          "인접한 예천군과의 경계 지역으로 경상북도 도청이 이전하면서 행정 중심 기능이 새롭게 더해졌어요."
+        ],
+        note: "낙동강 곡류 하천이 만든 배산임수 지형과 전통 경관 보존, 도청 이전에 따른 공간 변화가 특징입니다."
+      },
+      {
+        theme: "대관령 목장과 겨울 스포츠",
+        place: "평창군",
+        lat: 37.3705,
+        lng: 128.3902,
+        metrics: ["고위 평탄면·목장", "한랭 다설 기후", "고랭지 농업·동계스포츠"],
+        clues: [
+          "태백산맥 줄기인 대관령 일대에 넓게 펼쳐진 고위 평탄면 지형을 활용해 대규모 초지(목장)와 고랭지 채소밭이 발달했어요.",
+          "해발고도가 높고 겨울철 눈이 많이 내려 2018년 동계올림픽이 개최된 우리나라 겨울 스포츠의 중심지예요.",
+          "여름철 서늘한 기온 덕분에 배추·무 등 고랭지 농업이 활발히 이루어지며 수도권으로 출하돼요."
+        ],
+        note: "고위 평탄면의 완만한 경사와 서늘하고 눈이 많은 기후 조건을 목축·고랭지 농업·동계 레저에 활용한 사례입니다."
+      }
+    ];
+
+    const RANK_STORAGE_KEY = "pinpoint_korea_student_ranks_v1";
+    const SYNC_CFG_KEY = "pinpoint_korea_sync_cfg_v1";
+    const QR_URL_KEY = "pinpoint_korea_qr_url_v1";
+
+    const FALLBACK_SIGUNGU_LINES = [
+      [[126.72, 37.98], [127.45, 37.95]],
+      [[126.65, 37.68], [127.68, 37.65]],
+      [[126.68, 37.38], [127.62, 37.35]],
+      [[127.08, 38.25], [127.12, 36.95]],
+      [[127.42, 38.10], [127.38, 37.02]],
+      [[127.15, 38.08], [128.45, 38.05]],
+      [[127.55, 37.78], [128.88, 37.75]],
+      [[127.65, 37.45], [129.15, 37.42]],
+      [[128.05, 38.45], [128.08, 37.12]],
+      [[128.45, 38.35], [128.42, 37.10]],
+      [[128.82, 37.95], [128.85, 37.10]],
+      [[126.55, 36.82], [128.35, 36.80]],
+      [[126.50, 36.45], [128.15, 36.42]],
+      [[126.62, 36.12], [127.85, 36.10]],
+      [[126.88, 37.05], [126.92, 36.02]],
+      [[127.35, 37.02], [127.38, 36.05]],
+      [[127.85, 37.08], [127.88, 36.18]],
+      [[126.45, 35.75], [127.75, 35.72]],
+      [[126.42, 35.42], [127.65, 35.40]],
+      [[126.25, 35.08], [127.72, 35.05]],
+      [[126.35, 34.72], [127.68, 34.70]],
+      [[126.78, 36.02], [126.82, 34.42]],
+      [[127.25, 36.05], [127.28, 34.45]],
+      [[128.15, 36.85], [129.35, 36.82]],
+      [[127.78, 36.45], [129.45, 36.42]],
+      [[127.75, 36.05], [129.52, 36.02]],
+      [[127.78, 35.65], [129.42, 35.62]],
+      [[127.82, 35.25], [129.25, 35.22]],
+      [[128.25, 37.08], [128.28, 34.85]],
+      [[128.75, 37.05], [128.78, 34.85]],
+      [[129.18, 36.95], [129.20, 35.15]]
+    ];
+
+    let playerNick = "";
+    let playerSessionId = "";
+    let gameMode = "normal";
+    let activeStages = [];
+    let stageIdx = 0;
+    let totalPts = 0;
+    let clueLv = 1;
+    let pickedLatLng = null;
+    let judged = false;
+    const history = [];
+
+    const rankChannel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel("pinpoint_korea_ranks_channel")
+        : null;
+
+    if (rankChannel) {
+      rankChannel.onmessage = () => {
+        if (!document.getElementById("rankScreen").classList.contains("hidden")) {
+          renderRankScreen(history.length === activeStages.length && activeStages.length > 0);
+        }
+      };
+    }
+
+    function renderQrCode(targetUrl) {
+      const container = document.getElementById("qrCodeContainer");
+      container.innerHTML = "";
+      const urlToEncode = (targetUrl || "").trim() || window.location.href;
+      if (typeof QRCode !== "undefined") {
+        new QRCode(container, {
+          text: urlToEncode,
+          width: 84,
+          height: 84,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        container.textContent = "QR";
+      }
+    }
+
+    function initQrSetup() {
+      const savedUrl = localStorage.getItem(QR_URL_KEY) || window.location.href;
+      const input = document.getElementById("qrTargetUrlInput");
+      input.value = savedUrl;
+      renderQrCode(savedUrl);
+
+      document.getElementById("qrApplyBtn").addEventListener("click", () => {
+        const val = input.value.trim() || window.location.href;
+        localStorage.setItem(QR_URL_KEY, val);
+        input.value = val;
+        renderQrCode(val);
+      });
+    }
+
+    initQrSetup();
+
+    const CENTER = [36.35, 127.85];
+    const ZOOM = 7;
+
+    const map = L.map("map", {
+      center: CENTER,
+      zoom: ZOOM,
+      minZoom: 6,
+      maxZoom: 13
+    });
+
+    const normalStreetTiles = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+      {
+        attribution: "Tiles &copy; Esri &mdash; Source: Esri",
+        maxZoom: 13
+      }
+    );
+
+    const hardTerrainTiles = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}",
+      {
+        attribution: "Tiles &copy; Esri &mdash; Source: Esri",
+        maxZoom: 13
+      }
+    );
+
+    let sigunguGeoJsonLayer = null;
+    let sigunguLoadPromise = null;
+
+    const fallbackSigunguLayer = L.layerGroup(
+      FALLBACK_SIGUNGU_LINES.map((coords) =>
+        L.polyline(coords, {
+          color: "#5f6b64",
+          weight: 1.2,
+          opacity: 0.72
+        })
+      )
+    );
+
+    function ensureSigunguLayer() {
+      if (sigunguGeoJsonLayer) return Promise.resolve(sigunguGeoJsonLayer);
+      if (sigunguLoadPromise) return sigunguLoadPromise;
+
+      sigunguLoadPromise = fetch(
+        "https://raw.githubusercontent.com/southkorea/southkorea-maps/master/gadm/json/skorea-municipalities-geo.json"
+      )
+        .then((res) => {
+          if (!res.ok) throw new Error("GeoJSON fetch failed");
+          return res.json();
+        })
+        .then((geojson) => {
+          sigunguGeoJsonLayer = L.geoJSON(geojson, {
+            style: {
+              color: "#4a5550",
+              weight: 1.15,
+              opacity: 0.78,
+              fillColor: "#ffffff",
+              fillOpacity: 0.08
+            }
+          });
+          return sigunguGeoJsonLayer;
+        })
+        .catch(() => null);
+
+      return sigunguLoadPromise;
+    }
+
+    let userPin = null;
+    let answerPin = null;
+    let pathLine = null;
+
+    function getModeMultiplier() {
+      return gameMode === "hard" ? 1.5 : 1.0;
+    }
+
+    function applyMapModeVisuals() {
+      const badge = document.getElementById("modeBadgeHud");
+      const tip = document.getElementById("mapFloatingTip");
+
+      if (gameMode === "hard") {
+        if (map.hasLayer(normalStreetTiles)) map.removeLayer(normalStreetTiles);
+        if (!map.hasLayer(hardTerrainTiles)) hardTerrainTiles.addTo(map);
+        badge.textContent = "하드 모드 (1.5배)";
+        badge.classList.add("hard");
+        tip.textContent = "하드 모드! 지명 없이 시·군·구 행정구역 경계선만 보고 핀을 꽂아 보세요!";
+
+        if (sigunguGeoJsonLayer) {
+          if (map.hasLayer(fallbackSigunguLayer)) map.removeLayer(fallbackSigunguLayer);
+          if (!map.hasLayer(sigunguGeoJsonLayer)) sigunguGeoJsonLayer.addTo(map);
+        } else {
+          if (!map.hasLayer(fallbackSigunguLayer)) fallbackSigunguLayer.addTo(map);
+          ensureSigunguLayer().then((layer) => {
+            if (gameMode !== "hard" || !layer) return;
+            if (map.hasLayer(fallbackSigunguLayer)) map.removeLayer(fallbackSigunguLayer);
+            if (!map.hasLayer(layer)) layer.addTo(map);
+          });
+        }
+      } else {
+        if (map.hasLayer(hardTerrainTiles)) map.removeLayer(hardTerrainTiles);
+        if (sigunguGeoJsonLayer && map.hasLayer(sigunguGeoJsonLayer)) {
+          map.removeLayer(sigunguGeoJsonLayer);
+        }
+        if (map.hasLayer(fallbackSigunguLayer)) {
+          map.removeLayer(fallbackSigunguLayer);
+        }
+        if (!map.hasLayer(normalStreetTiles)) normalStreetTiles.addTo(map);
+        badge.textContent = "일반 모드";
+        badge.classList.remove("hard");
+        tip.textContent = "지도에서 의심되는 위치를 클릭해 핀을 꽂아 보세요!";
+      }
+    }
+
+    function pickRandomStages(count = 5) {
+      const copy = [...QUESTION_POOL];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, count);
+    }
+
+    function getDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function getDirection(lat1, lon1, lat2, lon2) {
+      const y = Math.sin(((lon2 - lon1) * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180);
+      const x =
+        Math.cos((lat1 * Math.PI) / 180) * Math.sin((lat2 * Math.PI) / 180) -
+        Math.sin((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.cos(((lon2 - lon1) * Math.PI) / 180);
+      const deg = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+      const names = ["북쪽", "북동쪽", "동쪽", "남동쪽", "남쪽", "남서쪽", "서쪽", "북서쪽"];
+      return names[Math.round(deg / 45) % 8];
+    }
+
+    function getTierMaxScore(level) {
+      const base = level === 1 ? 100 : level === 2 ? 70 : 40;
+      return Math.round(base * getModeMultiplier());
+    }
+
+    function refreshCapBadge() {
+      const maxPts = getTierMaxScore(clueLv);
+      const bonusNote = gameMode === "hard" ? " (1.5배)" : "";
+      document.getElementById("rewardChip").textContent = `획득 가능 ${maxPts}점${bonusNote}`;
+    }
+
+    function clearOverlays() {
+      if (userPin) map.removeLayer(userPin);
+      if (answerPin) map.removeLayer(answerPin);
+      if (pathLine) map.removeLayer(pathLine);
+      userPin = null;
+      answerPin = null;
+      pathLine = null;
+    }
+
+    function setupStage(idx) {
+      const s = activeStages[idx];
+      clueLv = 1;
+      pickedLatLng = null;
+      judged = false;
+
+      clearOverlays();
+      map.setView(CENTER, ZOOM);
+
+      const pts1 = getTierMaxScore(1);
+      const pts2 = getTierMaxScore(2);
+      const pts3 = getTierMaxScore(3);
+
+      document.getElementById("stageHud").textContent = `${idx + 1} / ${activeStages.length}`;
+      document.getElementById("stageTitle").textContent = `STAGE ${idx + 1} · ${s.theme}`;
+      refreshCapBadge();
+
+      document.getElementById("metricLandform").textContent = s.metrics[0];
+      document.getElementById("metricClimate").textContent = s.metrics[1];
+      document.getElementById("metricRole").textContent = s.metrics[2];
+
+      document.getElementById("cluePts1").textContent = `기본 지급 (${pts1}점)`;
+      document.getElementById("cluePts2").textContent = `열면 최대 ${pts2}점`;
+      document.getElementById("cluePts3").textContent = `열면 최대 ${pts3}점`;
+
+      document.getElementById("clueBody1").textContent = s.clues[0];
+
+      const box2 = document.getElementById("clueBox2");
+      const box3 = document.getElementById("clueBox3");
+      box2.classList.add("locked");
+      box3.classList.add("locked");
+      document.getElementById("clueBody2").textContent = "아직 잠겨 있는 단서예요.";
+      document.getElementById("clueBody3").textContent = "단서 2를 먼저 열면 열 수 있어요.";
+
+      const b2 = document.getElementById("hintBtn2");
+      const b3 = document.getElementById("hintBtn3");
+      b2.style.display = "block";
+      b3.style.display = "block";
+      b2.textContent = `단서 2 열기 (최대 ${pts2}점)`;
+      b3.textContent = `단서 3 열기 (최대 ${pts3}점)`;
+      b2.disabled = false;
+      b3.disabled = true;
+
+      document.getElementById("pinCoordLabel").innerHTML =
+        "선택한 핀: <b>지도를 클릭해 주세요</b>";
+      const checkBtn = document.getElementById("checkBtn");
+      checkBtn.style.display = "block";
+      checkBtn.disabled = true;
+
+      const nextBtn = document.getElementById("nextStageBtn");
+      nextBtn.style.display = "none";
+      nextBtn.textContent =
+        idx === activeStages.length - 1 ? "최종 순위 확인하기 ★" : "다음 스테이지로 ▶";
+
+      document.getElementById("resultCard").classList.remove("show");
+    }
+
+    function startNewSession() {
+      applyMapModeVisuals();
+      activeStages = pickRandomStages(5);
+      stageIdx = 0;
+      totalPts = 0;
+      history.length = 0;
+      playerSessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      document.getElementById("scoreHud").textContent = "0";
+      document.getElementById("playerNickHud").textContent = playerNick;
+      setupStage(0);
+    }
+
+function getSyncConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || "{}");
+    return {
+      endpoint: saved.endpoint || "https://api.jsonbin.io/v3/b/6b1a40c475de94618d500219",
+      apiKey: saved.apiKey || "$2a$10$4OfN3fMEOCcJkh3F4jbumuBMsroDR/ZIWEGY3FO.uJJdyT86RgjoW"
+    };
+  } catch {
+    return {
+      endpoint: "https://api.jsonbin.io/v3/b/6b1a40c475de94618d500219",
+      apiKey: "$2a$10$4OfN3fMEOCcJkh3F4jbumuBMsroDR/ZIWEGY3FO.uJJdyT86RgjoW"
+    };
+  }
+}
+    function readLocalRanks() {
+      try {
+        return JSON.parse(localStorage.getItem(RANK_STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function writeLocalRanks(list) {
+      localStorage.setItem(RANK_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function mergeAndSortRanks(lists) {
+      const mapById = new Map();
+      lists.flat().forEach((item) => {
+        if (!item || typeof item.score !== "number") return;
+        const key = item.sessionId || `${item.nick}_${item.score}_${item.avgDist}`;
+        mapById.set(key, item);
+      });
+      return Array.from(mapById.values()).sort((a, b) => b.score - a.score);
+    }
+
+    async function pushAndPullRemoteRanks(newEntry) {
+      const cfg = getSyncConfig();
+      if (!cfg.endpoint) return readLocalRanks();
+
+      const headers = { "Content-Type": "application/json" };
+      if (cfg.apiKey) headers["X-Master-Key"] = cfg.apiKey;
+
+      const res = await fetch(cfg.endpoint, { headers });
+      if (!res.ok) throw new Error("Remote GET failed");
+      const json = await res.json();
+      const remoteList = Array.isArray(json.ranks)
+        ? json.ranks
+        : Array.isArray(json.record?.ranks)
+        ? json.record.ranks
+        : [];
+
+      const merged = mergeAndSortRanks([readLocalRanks(), remoteList, newEntry ? [newEntry] : []]);
+      writeLocalRanks(merged);
+
+      await fetch(cfg.endpoint, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({ ranks: merged })
+      });
+
+      return merged;
+    }
+
+    async function saveMyRecord(nick, score, avgDistStr) {
+      const modeLabel = gameMode === "hard" ? `${nick} (하드)` : nick;
+      const entry = {
+        sessionId: playerSessionId,
+        nick: modeLabel,
+        score: score,
+        avgDist: avgDistStr,
+        ts: Date.now()
+      };
+
+      const current = readLocalRanks();
+      current.push(entry);
+      writeLocalRanks(current);
+
+      if (rankChannel) {
+        rankChannel.postMessage({ type: "rank_updated" });
+      }
+
+      try {
+        await pushAndPullRemoteRanks(entry);
+      } catch {
+        // 원격 엔드포인트 미설정 또는 오프라인 시 로컬 기록 유지
+      }
+    }
+
+    async function renderRankScreen(isGameEnd) {
+      const statusEl = document.getElementById("rankSyncStatus");
+      const cfg = getSyncConfig();
+
+      if (cfg.endpoint) {
+        statusEl.textContent = "공동 순위 서버 동기화 중...";
+        try {
+          await pushAndPullRemoteRanks(null);
+          statusEl.textContent = "기기 간 공동 순위 동기화 완료";
+        } catch {
+          statusEl.textContent = "로컬 기록 표시 (원격 연결 확인 필요)";
+        }
+      } else {
+        statusEl.textContent = "참여자 기록 자동 집계 중";
+      }
+
+      const board = mergeAndSortRanks([readLocalRanks()]);
+      const tbody = document.getElementById("leaderboardBody");
+      tbody.innerHTML = "";
+
+      if (board.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="empty-rank-msg">
+              아직 완료된 학생 기록이 없습니다. 5문제를 풀면 순위에 등록됩니다!
+            </td>
+          </tr>
+        `;
+        document.getElementById("myRankBanner").classList.add("hidden");
+      } else {
+        let myRank = -1;
+        let myEntry = null;
+
+        board.forEach((row, index) => {
+          const rankNum = index + 1;
+          const isMe = Boolean(playerSessionId && row.sessionId === playerSessionId);
+          if (isMe && myRank === -1) {
+            myRank = rankNum;
+            myEntry = row;
+          }
+          const tr = document.createElement("tr");
+          if (isMe) tr.classList.add("me-row");
+          const medal = rankNum === 1 ? "🥇 " : rankNum === 2 ? "🥈 " : rankNum === 3 ? "🥉 " : "";
+          tr.innerHTML = `
+            <td><b>${medal}${rankNum}등</b></td>
+            <td>${row.nick}${isMe ? '<span class="me-tag">나</span>' : ""}</td>
+            <td><b>${row.score}점</b></td>
+            <td>${row.avgDist}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        const banner = document.getElementById("myRankBanner");
+        if (myRank !== -1 && myEntry) {
+          banner.classList.remove("hidden");
+          document.getElementById("myRankText").innerHTML =
+            `전체 ${board.length}명 중 <span>${myRank}등!</span>`;
+          document.getElementById("myScoreSummary").textContent =
+            `${myEntry.nick} · 총점 ${myEntry.score}점 (평균 오차 ${myEntry.avgDist})`;
+        } else {
+          banner.classList.add("hidden");
+        }
+      }
+
+      document.getElementById("rankModalTitle").textContent = isGameEnd
+        ? "미션 클리어! 전체 순위표"
+        : "참여자 전체 순위표";
+      document.getElementById("rankModalSub").textContent = isGameEnd
+        ? "수고했어요! 함께 참여한 학생들의 점수와 내 등수를 확인해 보세요."
+        : "현재까지 게임을 완료한 참여자들의 점수 순위입니다.";
+
+      document.getElementById("rankScreen").classList.remove("hidden");
+    }
+
+    document.getElementById("toggleSyncBtn").addEventListener("click", () => {
+      const box = document.getElementById("syncBox");
+      const cfg = getSyncConfig();
+      document.getElementById("syncEndpointInput").value = cfg.endpoint || "";
+      document.getElementById("syncApiKeyInput").value = cfg.apiKey || "";
+      box.classList.toggle("open");
+    });
+
+    document.getElementById("saveSyncBtn").addEventListener("click", async () => {
+      const endpoint = document.getElementById("syncEndpointInput").value.trim();
+      const apiKey = document.getElementById("syncApiKeyInput").value.trim();
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({ endpoint, apiKey }));
+      await renderRankScreen(history.length === activeStages.length && activeStages.length > 0);
+    });
+
+    document.getElementById("clearRanksBtn").addEventListener("click", () => {
+      writeLocalRanks([]);
+      if (rankChannel) {
+        rankChannel.postMessage({ type: "rank_updated" });
+      }
+      renderRankScreen(false);
+    });
+
+    document.querySelectorAll(".mode-option").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-option").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        gameMode = btn.dataset.mode;
+        if (gameMode === "hard") ensureSigunguLayer();
+      });
+    });
+
+    map.on("click", (e) => {
+      if (judged) return;
+      pickedLatLng = e.latlng;
+      if (userPin) {
+        userPin.setLatLng(pickedLatLng);
+      } else {
+        userPin = L.marker(pickedLatLng).addTo(map);
+      }
+      document.getElementById("pinCoordLabel").innerHTML =
+        `선택한 핀: <b>${pickedLatLng.lat.toFixed(2)}°N, ${pickedLatLng.lng.toFixed(2)}°E</b>`;
+      document.getElementById("checkBtn").disabled = false;
+    });
+
+    document.getElementById("hintBtn2").addEventListener("click", () => {
+      if (judged || clueLv >= 2) return;
+      clueLv = 2;
+      document.getElementById("clueBox2").classList.remove("locked");
+      document.getElementById("clueBody2").textContent = activeStages[stageIdx].clues[1];
+      document.getElementById("hintBtn2").style.display = "none";
+      document.getElementById("hintBtn3").disabled = false;
+      refreshCapBadge();
+    });
+
+    document.getElementById("hintBtn3").addEventListener("click", () => {
+      if (judged || clueLv >= 3) return;
+      clueLv = 3;
+      document.getElementById("clueBox3").classList.remove("locked");
+      document.getElementById("clueBody3").textContent = activeStages[stageIdx].clues[2];
+      document.getElementById("hintBtn3").style.display = "none";
+      refreshCapBadge();
+    });
+
+    document.getElementById("checkBtn").addEventListener("click", () => {
+      if (!pickedLatLng || judged) return;
+      judged = true;
+      document.getElementById("hintBtn2").disabled = true;
+      document.getElementById("hintBtn3").disabled = true;
+
+      const s = activeStages[stageIdx];
+      const dist = getDistanceKm(pickedLatLng.lat, pickedLatLng.lng, s.lat, s.lng);
+      const dir = getDirection(pickedLatLng.lat, pickedLatLng.lng, s.lat, s.lng);
+      const cap = getTierMaxScore(clueLv);
+
+      let earned = 0;
+      let badgeLabel = "";
+      let badgeCls = "";
+
+      if (dist <= 25) {
+        earned = cap;
+        badgeLabel = "명중! (25km 이내)";
+        badgeCls = "good";
+      } else if (dist <= 60) {
+        earned = Math.round(cap * 0.7);
+        badgeLabel = "아주 가까워요! (60km 이내)";
+        badgeCls = "mid";
+      } else if (dist <= 120) {
+        earned = Math.round(cap * 0.35);
+        badgeLabel = "방향 감각 굿! (120km 이내)";
+        badgeCls = "mid";
+      } else {
+        earned = 0;
+        badgeLabel = "빗나갔어요!";
+        badgeCls = "far";
+      }
+
+      totalPts += earned;
+      document.getElementById("scoreHud").textContent = totalPts;
+
+      history.push({
+        stage: stageIdx + 1,
+        place: s.place,
+        lv: clueLv,
+        dist: dist,
+        pts: earned
+      });
+
+      const ansIcon = L.divIcon({
+        html: `<div style="background:#2e7d5b;color:#fff;font-family:'DungGeunMo',monospace;font-size:12.5px;padding:5px 10px;border-radius:999px;border:2px solid #fffdf7;white-space:nowrap;box-shadow:0 3px 6px rgba(0,0,0,0.25);">정답: ${s.place}</div>`,
+        className: "",
+        iconAnchor: [42, 14]
+      });
+
+      answerPin = L.marker([s.lat, s.lng], { icon: ansIcon }).addTo(map);
+      pathLine = L.polyline(
+        [
+          [pickedLatLng.lat, pickedLatLng.lng],
+          [s.lat, s.lng]
+        ],
+        { color: "#e05347", weight: 3.5, dashArray: "7, 7" }
+      ).addTo(map);
+
+      map.fitBounds(pathLine.getBounds(), { padding: [70, 70], maxZoom: 9 });
+
+      const badge = document.getElementById("resultBadge");
+      badge.textContent = badgeLabel;
+      badge.className = `badge-pill ${badgeCls}`;
+
+      const bonusTag = gameMode === "hard" && earned > 0 ? " [하드 1.5배 적용]" : "";
+
+      document.getElementById("resultHeadline").innerHTML =
+        dist <= 25
+          ? `<b>${s.place}</b> 정확히 포착! 오차 ${dist.toFixed(1)}km (+${earned}점${bonusTag})`
+          : `정답은 찍은 곳에서 <b>${dir} 약 ${dist.toFixed(1)}km</b> 떨어진 <b>${s.place}</b>! (+${earned}점${bonusTag})`;
+
+      document.getElementById("resultNote").textContent = s.note;
+      document.getElementById("resultCard").classList.add("show");
+
+      document.getElementById("checkBtn").style.display = "none";
+      document.getElementById("nextStageBtn").style.display = "block";
+    });
+
+    document.getElementById("nextStageBtn").addEventListener("click", async () => {
+      if (stageIdx < activeStages.length - 1) {
+        stageIdx++;
+        setupStage(stageIdx);
+      } else {
+        const avgDist =
+          history.reduce((sum, item) => sum + item.dist, 0) / history.length;
+        await saveMyRecord(playerNick, totalPts, `${avgDist.toFixed(1)} km`);
+        renderRankScreen(true);
+      }
+    });
+
+    document.getElementById("enterGameBtn").addEventListener("click", () => {
+      const input = document.getElementById("nicknameInput");
+      const val = input.value.trim();
+      const err = document.getElementById("nicknameError");
+      if (!val) {
+        err.style.display = "block";
+        input.focus();
+        return;
+      }
+      err.style.display = "none";
+      playerNick = val;
+      document.getElementById("titleScreen").classList.add("hidden");
+      startNewSession();
+      setTimeout(() => map.invalidateSize(), 100);
+    });
+
+    document.getElementById("nicknameInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        document.getElementById("enterGameBtn").click();
+      }
+    });
+
+    document.getElementById("openHowToBtn").addEventListener("click", () => {
+      document.getElementById("howToScreen").classList.remove("hidden");
+    });
+
+    document.getElementById("closeHowToBtn").addEventListener("click", () => {
+      document.getElementById("howToScreen").classList.add("hidden");
+    });
+
+    document.getElementById("openTitleRankBtn").addEventListener("click", () => {
+      renderRankScreen(false);
+    });
+
+    document.getElementById("hudRankBtn").addEventListener("click", () => {
+      renderRankScreen(false);
+    });
+
+    document.getElementById("closeRankBtn").addEventListener("click", () => {
+      document.getElementById("rankScreen").classList.add("hidden");
+      if (history.length === activeStages.length && activeStages.length > 0) {
+        document.getElementById("titleScreen").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("playAgainBtn").addEventListener("click", () => {
+      document.getElementById("rankScreen").classList.add("hidden");
+      if (!playerNick) {
+        document.getElementById("titleScreen").classList.remove("hidden");
+        return;
+      }
+      startNewSession();
+    });
+
+    document.getElementById("resetMapBtn").addEventListener("click", () => {
+      map.setView(CENTER, ZOOM);
+    });
+  </script>
+</body>
+</html>
